@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>CNN Image Classifier</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: linear-gradient(135deg, #1d976c, #93f9b9);
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .container {
+        background: white;
+        padding: 30px;
+        width: 700px;
+        border-radius: 12px;
+        box-shadow: 0 15px 30px rgba(0,0,0,0.2);
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+    }
+
+    h1 {
+        color: #1d976c;
+        text-align: center;
+    }
+
+    .row {
+        display: flex;
+        gap: 20px;
+        align-items: center;
+    }
+
+    .upload-section {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+
+    input[type="file"] {
+        padding: 10px;
+        border-radius: 8px;
+        border: 1px solid #ddd;
+    }
+
+    button {
+        padding: 12px;
+        background: #1d976c;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-size: 16px;
+        cursor: pointer;
+    }
+
+    button:hover {
+        background: #148a5c;
+    }
+
+    .preview-section {
+        flex: 1;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    #preview {
+        max-width: 100%;
+        max-height: 250px;
+        border-radius: 10px;
+        border: 2px solid #ddd;
+        display: none;
+        object-fit: contain;
+    }
+
+    .result {
+        padding: 15px;
+        background: #f4f4f4;
+        border-radius: 8px;
+        display: none;
+    }
+
+    .result p {
+        margin: 5px 0;
+        font-size: 16px;
+    }
+</style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🌿 Image Classifier</h1>
+
+    <div class="row">
+        <div class="upload-section">
+            <form id="uploadForm">
+                <input type="file" name="image" id="imageInput" required>
+                <button type="submit">Analyze</button>
+            </form>
+        </div>
+        <div class="preview-section">
+            <img id="preview" alt="Uploaded Image">
+        </div>
+    </div>
+
+    <div class="result" id="result"></div>
+</div>
+
+<script>
+const form = document.getElementById('uploadForm');
+const imageInput = document.getElementById('imageInput');
+const preview = document.getElementById('preview');
+const resultDiv = document.getElementById('result');
+
+imageInput.addEventListener('change', () => {
+    const file = imageInput.files[0];
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = e => {
+            preview.src = e.target.result;
+            preview.style.display = 'block';
+        }
+        reader.readAsDataURL(file);
+    }
+});
+
+form.addEventListener('submit', async (e) => {
+    e.preventDefault(); 
+
+    if (!imageInput.files[0]) return;
+
+    const formData = new FormData();
+    formData.append('image', imageInput.files[0]);
+
+    try {
+        const response = await fetch('/', {
+            method: 'POST',
+            body: formData
+        });
+
+        if (!response.ok) throw new Error('Analysis failed');
+
+        const data = await response.json();
+
+        resultDiv.innerHTML = `
+            <p><strong>Class:</strong> ${data.prediction}</p>
+            <p><strong>Confidence:</strong> ${data.confidence.toFixed(2)}%</p>
+        `;
+        resultDiv.style.display = 'block';
+    } catch (err) {
+        resultDiv.innerHTML = `<p style="color:red;">${err.message}</p>`;
+        resultDiv.style.display = 'block';
+    }
+});
+</script>
+
+</body>
+</html>
